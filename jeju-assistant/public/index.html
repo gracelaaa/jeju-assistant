@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>济州旅行助手 🇰🇷</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500&family=Noto+Sans+SC:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f7f6f2;
+      --surface: #ffffff;
+      --surface2: #f0efe9;
+      --border: rgba(0,0,0,0.1);
+      --border2: rgba(0,0,0,0.18);
+      --text: #1a1a18;
+      --text2: #5a5a55;
+      --text3: #9a9a92;
+      --accent: #2563eb;
+      --accent-bg: #eff6ff;
+      --accent-text: #1d4ed8;
+      --success: #16a34a;
+      --success-bg: #f0fdf4;
+      --success-text: #15803d;
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    body {
+      font-family: 'Noto Sans SC', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 0 0 80px;
+    }
+
+    /* Header */
+    .header {
+      background: var(--surface);
+      border-bottom: 0.5px solid var(--border);
+      padding: 20px 20px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .header-top { display: flex; align-items: center; gap: 10px; }
+    .header-flag { font-size: 28px; line-height: 1; }
+    .header-title { font-size: 18px; font-weight: 500; }
+    .header-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      padding: 14px 20px 0;
+      background: var(--surface);
+      border-bottom: 0.5px solid var(--border);
+    }
+    .tab {
+      flex: 1;
+      padding: 9px 6px;
+      font-size: 13px;
+      font-weight: 500;
+      text-align: center;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      cursor: pointer;
+      color: var(--text2);
+      border: 0.5px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      transition: all 0.15s;
+    }
+    .tab.active {
+      background: var(--bg);
+      color: var(--text);
+      border-color: var(--border);
+      border-bottom-color: var(--bg);
+      margin-bottom: -1px;
+    }
+
+    /* Content */
+    .content { padding: 20px; }
+
+    /* Camera / Upload */
+    .upload-area {
+      border: 1.5px dashed var(--border2);
+      border-radius: var(--radius);
+      padding: 32px 20px;
+      text-align: center;
+      cursor: pointer;
+      background: var(--surface);
+      transition: all 0.15s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .upload-area:hover, .upload-area.dragover { background: var(--surface2); border-color: var(--accent); }
+    .upload-icon { font-size: 40px; }
+    .upload-title { font-size: 15px; font-weight: 500; }
+    .upload-sub { font-size: 12px; color: var(--text3); }
+    input[type=file] { display: none; }
+
+    .preview-wrap { position: relative; margin-top: 14px; }
+    .preview-img { width: 100%; border-radius: var(--radius); max-height: 240px; object-fit: cover; display: block; }
+    .preview-remove {
+      position: absolute; top: 8px; right: 8px;
+      width: 28px; height: 28px; border-radius: 50%;
+      background: rgba(0,0,0,0.55); color: #fff;
+      border: none; cursor: pointer; font-size: 14px;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Buttons */
+    .btn {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      width: 100%; padding: 12px;
+      font-size: 14px; font-weight: 500;
+      border-radius: var(--radius-sm);
+      border: 0.5px solid var(--border2);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s;
+      margin-top: 10px;
+      font-family: inherit;
+    }
+    .btn:hover { background: var(--surface2); }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    .btn-primary { background: var(--accent); color: #fff; border-color: transparent; }
+    .btn-primary:hover { opacity: 0.9; background: var(--accent); }
+    .btn-success { background: var(--success-bg); color: var(--success-text); border-color: rgba(22,163,74,0.2); }
+    .btn-success:hover { opacity: 0.9; }
+
+    /* Loading */
+    .loading {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 32px 0;
+    }
+    .loading.show { display: flex; }
+    .dots { display: flex; gap: 6px; }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent);
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce { 0%,80%,100%{transform:scale(0.2);opacity:0.3} 40%{transform:scale(1);opacity:1} }
+    .loading p { font-size: 13px; color: var(--text3); }
+
+    /* Result card */
+    .result { display: none; margin-top: 16px; }
+    .result.show { display: block; }
+    .result-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 0.5px solid var(--border);
+      overflow: hidden;
+    }
+    .result-section { padding: 14px 16px; border-bottom: 0.5px solid var(--border); }
+    .result-section:last-child { border-bottom: none; }
+    .result-label {
+      font-size: 11px; font-weight: 500; color: var(--text3);
+      text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 7px;
+    }
+    .result-text { font-size: 14px; line-height: 1.7; color: var(--text); white-space: pre-wrap; }
+    .korean-box {
+      background: var(--surface2);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      font-size: 20px;
+      font-family: 'Noto Sans KR', sans-serif;
+      line-height: 1.6;
+      color: var(--text);
+    }
+
+    /* Menu items */
+    .menu-grid { display: flex; flex-direction: column; gap: 8px; }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    .menu-item-info { flex: 1; min-width: 0; }
+    .menu-item-cn { font-size: 14px; font-weight: 500; }
+    .menu-item-kr { font-size: 12px; color: var(--text2); margin-top: 2px; font-family: 'Noto Sans KR', sans-serif; }
+    .menu-item-desc { font-size: 12px; color: var(--text3); margin-top: 2px; }
+    .menu-item-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: 10px; }
+    .menu-price { font-size: 13px; color: var(--text2); white-space: nowrap; }
+    .qty-ctrl { display: flex; align-items: center; gap: 6px; }
+    .qty-btn {
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 0.5px solid var(--border2);
+      background: var(--surface2);
+      cursor: pointer; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text); transition: all 0.1s; line-height: 1;
+    }
+    .qty-btn:hover { background: var(--border); }
+    .qty-num { font-size: 14px; font-weight: 500; min-width: 18px; text-align: center; }
+
+    .order-bar {
+      background: var(--surface);
+      border-top: 0.5px solid var(--border);
+      padding: 12px 16px;
+      margin-top: 12px;
+      border-radius: 0 0 var(--radius) var(--radius);
+    }
+    .order-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--text2); margin-bottom: 10px; }
+    .order-row strong { color: var(--text); font-weight: 500; }
+
+    /* Speak tab */
+    textarea {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-family: 'Noto Sans SC', sans-serif;
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      resize: none;
+      height: 100px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    textarea:focus { border-color: var(--accent); }
+
+    .quick-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .quick-btn {
+      padding: 10px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      background: var(--surface);
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      color: var(--text2);
+      text-align: left;
+      transition: all 0.15s;
+    }
+    .quick-btn:hover { background: var(--surface2); color: var(--text); }
+
+    /* Speak animation */
+    @keyframes speaking { 0%,100%{transform:scale(1)} 50%{transform:scale(1.04)} }
+    .is-speaking { animation: speaking 0.8s infinite; }
+
+    /* Error */
+    .error-msg {
+      margin-top: 10px;
+      padding: 10px 14px;
+      background: #fef2f2;
+      border: 0.5px solid #fecaca;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      color: #b91c1c;
+      display: none;
+    }
+    .error-msg.show { display: block; }
+
+    .section-label {
+      font-size: 12px; font-weight: 500;
+      color: var(--text3); margin-bottom: 8px;
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="header-top">
+      <div class="header-flag">🇰🇷</div>
+      <div>
+        <div class="header-title">济州旅行助手</div>
+        <div class="header-sub">拍照翻译 · 菜单点餐 · 韩语朗读</div>
+      </div>
+    </div>
+    <div class="tabs" style="margin: 12px -20px 0; padding: 0 20px;">
+      <div class="tab active" onclick="switchTab('translate')">📷 拍照翻译</div>
+      <div class="tab" onclick="switchTab('menu')">🍽️ 菜单点餐</div>
+      <div class="tab" onclick="switchTab('speak')">🔊 韩语朗读</div>
+    </div>
+  </div>
+
+  <!-- Tab: Translate -->
+  <div id="tab-translate" class="content">
+    <div class="upload-area" id="upload-translate" onclick="document.getElementById('file-translate').click()"
+         ondrop="handleDrop(event,'translate')" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+      <div class="upload-icon">📷</div>
+      <div class="upload-title">拍照或选择图片</div>
+      <div class="upload-sub">菜单 · 包装 · 路牌 · 价格标签</div>
+    </div>
+    <input type="file" id="file-translate" accept="image/*" capture="environment" onchange="handleFile(this,'translate')">
+    <div id="preview-wrap-translate" style="display:none" class="preview-wrap">
+      <img id="preview-translate" class="preview-img">
+      <button class="preview-remove" onclick="clearPhoto('translate')">✕</button>
+    </div>
+    <button class="btn btn-primary" id="btn-translate" style="display:none" onclick="doTranslate()">✨ 识别并翻译</button>
+    <div class="error-msg" id="error-translate"></div>
+    <div class="loading" id="loading-translate"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><p>AI 正在识别图片...</p></div>
+    <div class="result" id="result-translate">
+      <div class="result-card">
+        <div class="result-section"><div class="result-label">识别原文</div><div class="result-text" id="r-ocr"></div></div>
+        <div class="result-section"><div class="result-label">中文翻译</div><div class="result-text" id="r-cn"></div></div>
+        <div class="result-section">
+          <div class="result-label">可以对店员说（韩语）</div>
+          <div class="korean-box" id="r-kr"></div>
+          <button class="btn btn-success" style="margin-top:10px" onclick="speak('r-kr',this)">🔊 朗读给店员听</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab: Menu -->
+  <div id="tab-menu" class="content" style="display:none">
+    <div class="upload-area" id="upload-menu" onclick="document.getElementById('file-menu').click()"
+         ondrop="handleDrop(event,'menu')" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+      <div class="upload-icon">🍽️</div>
+      <div class="upload-title">拍摄菜单</div>
+      <div class="upload-sub">AI 自动识别所有菜品和价格</div>
+    </div>
+    <input type="file" id="file-menu" accept="image/*" capture="environment" onchange="handleFile(this,'menu')">
+    <div id="preview-wrap-menu" style="display:none" class="preview-wrap">
+      <img id="preview-menu" class="preview-img">
+      <button class="preview-remove" onclick="clearPhoto('menu')">✕</button>
+    </div>
+    <button class="btn btn-primary" id="btn-menu" style="display:none" onclick="doMenu()">✨ 识别菜单</button>
+    <div class="error-msg" id="error-menu"></div>
+    <div class="loading" id="loading-menu"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><p>AI 正在识别菜单...</p></div>
+    <div class="result" id="result-menu">
+      <div class="section-label">选择想要的菜品</div>
+      <div class="menu-grid" id="menu-grid"></div>
+      <div id="order-bar" style="display:none" class="result-card" style="margin-top:12px">
+        <div class="order-bar">
+          <div class="order-row"><span>已选</span><strong id="order-count">0 样</strong></div>
+          <div class="result-label">跟店员说</div>
+          <div class="korean-box" id="order-kr"></div>
+          <button class="btn btn-success" style="margin-top:10px" onclick="speak('order-kr',this)">🔊 朗读给店员听</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab: Speak -->
+  <div id="tab-speak" class="content" style="display:none">
+    <div class="section-label">输入想说的中文</div>
+    <textarea id="speak-input" placeholder="例如：我想要两份炸鸡，不要太辣&#10;请推荐一下招牌菜&#10;请问厕所在哪里"></textarea>
+    <button class="btn btn-primary" onclick="doSpeak()">✨ 翻译成韩语</button>
+    <div class="section-label" style="margin-top:16px">快速常用语</div>
+    <div class="quick-btns">
+      <button class="quick-btn" onclick="quickFill('请给我看菜单')">🍽️ 请给我看菜单</button>
+      <button class="quick-btn" onclick="quickFill('推荐招牌菜，不要太辣')">🌶️ 推荐招牌菜</button>
+      <button class="quick-btn" onclick="quickFill('买单，谢谢')">💳 买单</button>
+      <button class="quick-btn" onclick="quickFill('厕所在哪里？')">🚻 厕所在哪里</button>
+      <button class="quick-btn" onclick="quickFill('有没有英文菜单或图片菜单？')">📖 有图片菜单吗</button>
+      <button class="quick-btn" onclick="quickFill('不要放香菜，谢谢')">🌿 不要香菜</button>
+      <button class="quick-btn" onclick="quickFill('这个多少钱？')">💰 这个多少钱</button>
+      <button class="quick-btn" onclick="quickFill('可以刷卡吗？')">💳 可以刷卡吗</button>
+    </div>
+    <div class="error-msg" id="error-speak"></div>
+    <div class="loading" id="loading-speak"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><p>正在翻译...</p></div>
+    <div class="result" id="result-speak">
+      <div class="result-card" style="margin-top:16px">
+        <div class="result-section">
+          <div class="result-label">韩语翻译</div>
+          <div class="korean-box" id="speak-kr"></div>
+          <button class="btn btn-success" style="margin-top:10px" onclick="speak('speak-kr',this)">🔊 朗读给店员听</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api/chat';
+let photos = { translate: null, menu: null };
+let menuItems = [];
+
+// Tab switching
+function switchTab(tab) {
+  ['translate','menu','speak'].forEach((t, i) => {
+    document.getElementById('tab-'+t).style.display = t === tab ? 'block' : 'none';
+    document.querySelectorAll('.tab')[i].classList.toggle('active', t === tab);
+  });
+}
+
+// File handling
+function handleFile(input, mode) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    photos[mode] = e.target.result;
+    document.getElementById('preview-'+mode).src = e.target.result;
+    document.getElementById('preview-wrap-'+mode).style.display = 'block';
+    document.getElementById('btn-'+mode).style.display = 'flex';
+    hideResult(mode);
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearPhoto(mode) {
+  photos[mode] = null;
+  document.getElementById('preview-wrap-'+mode).style.display = 'none';
+  document.getElementById('btn-'+mode).style.display = 'none';
+  document.getElementById('file-'+mode).value = '';
+  hideResult(mode);
+}
+
+function handleDrop(e, mode) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (!file || !file.type.startsWith('image/')) return;
+  const fakeInput = { files: [file] };
+  handleFile(fakeInput, mode);
+}
+function handleDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('dragover'); }
+function handleDragLeave(e) { e.currentTarget.classList.remove('dragover'); }
+
+// UI helpers
+function showLoading(id, show) {
+  const el = document.getElementById('loading-'+id);
+  el.classList.toggle('show', show);
+}
+function showResult(id) {
+  document.getElementById('result-'+id).classList.add('show');
+}
+function hideResult(id) {
+  document.getElementById('result-'+id).classList.remove('show');
+  showError(id, '');
+}
+function showError(id, msg) {
+  const el = document.getElementById('error-'+id);
+  el.textContent = msg;
+  el.classList.toggle('show', !!msg);
+}
+
+// Call API
+async function callAPI(body) {
+  const res = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error('请求失败 ' + res.status);
+  return res.json();
+}
+
+function getBase64(mode) {
+  return photos[mode] ? photos[mode].split(',')[1] : null;
+}
+
+// Translate
+async function doTranslate() {
+  const b64 = getBase64('translate');
+  if (!b64) return;
+  showLoading('translate', true);
+  showError('translate', '');
+  hideResult('translate');
+  try {
+    const data = await callAPI({
+      model: 'claude-opus-4-5',
+      max_tokens: 1000,
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } },
+          { type: 'text', text: `你是一个帮助中国游客在韩国旅行的助手。请识别图片中的所有文字，然后只输出以下JSON格式，不要任何其他内容：
+{"ocr":"识别到的原文（保留换行）","chinese":"完整中文翻译","korean":"一句自然的韩语，适合对店员/工作人员说（如点餐、询问价格、问路等）"}` }
+        ]
+      }]
+    });
+    const text = data.content.map(i => i.text || '').join('');
+    const json = JSON.parse(text.replace(/```json|```/g, '').trim());
+    document.getElementById('r-ocr').textContent = json.ocr || '';
+    document.getElementById('r-cn').textContent = json.chinese || '';
+    document.getElementById('r-kr').textContent = json.korean || '';
+    showResult('translate');
+  } catch (e) {
+    showError('translate', '识别失败，请重试：' + e.message);
+  }
+  showLoading('translate', false);
+}
+
+// Menu
+async function doMenu() {
+  const b64 = getBase64('menu');
+  if (!b64) return;
+  showLoading('menu', true);
+  showError('menu', '');
+  hideResult('menu');
+  try {
+    const data = await callAPI({
+      model: 'claude-opus-4-5',
+      max_tokens: 2000,
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } },
+          { type: 'text', text: `识别菜单中的所有菜品。只输出JSON，不要其他内容：
+{"items":[{"korean":"메뉴명","chinese":"中文名","description":"一句话描述（口味/食材）","price":"价格，没有则空字符串","recommended":true或false}]}
+推荐2-3道特色菜，recommended设为true。` }
+        ]
+      }]
+    });
+    const text = data.content.map(i => i.text || '').join('');
+    const json = JSON.parse(text.replace(/```json|```/g, '').trim());
+    menuItems = json.items.map((item, i) => ({ ...item, qty: 0, id: i }));
+    renderMenu();
+    showResult('menu');
+  } catch (e) {
+    showError('menu', '识别失败，请重试：' + e.message);
+  }
+  showLoading('menu', false);
+}
+
+function renderMenu() {
+  const grid = document.getElementById('menu-grid');
+  grid.innerHTML = menuItems.map(item => `
+    <div class="menu-item" id="mi-${item.id}">
+      <div class="menu-item-info">
+        <div class="menu-item-cn">${item.recommended ? '⭐ ' : ''}${item.chinese}</div>
+        <div class="menu-item-kr">${item.korean}</div>
+        ${item.description ? `<div class="menu-item-desc">${item.description}</div>` : ''}
+      </div>
+      <div class="menu-item-right">
+        ${item.price ? `<span class="menu-price">${item.price}</span>` : ''}
+        <div class="qty-ctrl">
+          <button class="qty-btn" onclick="changeQty(${item.id},-1)">−</button>
+          <span class="qty-num" id="q-${item.id}">0</span>
+          <button class="qty-btn" onclick="changeQty(${item.id},1)">+</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+  updateOrder();
+}
+
+function changeQty(id, d) {
+  menuItems[id].qty = Math.max(0, menuItems[id].qty + d);
+  document.getElementById('q-'+id).textContent = menuItems[id].qty;
+  updateOrder();
+}
+
+function updateOrder() {
+  const selected = menuItems.filter(i => i.qty > 0);
+  const bar = document.getElementById('order-bar');
+  if (!selected.length) { bar.style.display = 'none'; return; }
+  bar.style.display = 'block';
+  document.getElementById('order-count').textContent = selected.reduce((a, i) => a + i.qty, 0) + ' 样';
+  const kr = selected.map(i => `${i.korean} ${i.qty}개`).join(', ') + ' 주세요.';
+  document.getElementById('order-kr').textContent = kr;
+}
+
+// Speak
+async function doSpeak() {
+  const text = document.getElementById('speak-input').value.trim();
+  if (!text) return;
+  showLoading('speak', true);
+  showError('speak', '');
+  hideResult('speak');
+  try {
+    const data = await callAPI({
+      model: 'claude-opus-4-5',
+      max_tokens: 300,
+      messages: [{
+        role: 'user',
+        content: `把以下中文翻译成自然流畅的韩语，适合在餐厅或商店对服务人员说。只输出韩语，不要任何解释或其他文字：\n${text}`
+      }]
+    });
+    const kr = data.content.map(i => i.text || '').join('').trim();
+    document.getElementById('speak-kr').textContent = kr;
+    showResult('speak');
+  } catch (e) {
+    showError('speak', '翻译失败，请重试：' + e.message);
+  }
+  showLoading('speak', false);
+}
+
+function quickFill(text) {
+  document.getElementById('speak-input').value = text;
+  doSpeak();
+}
+
+// TTS
+function speak(elementId, btn) {
+  const text = document.getElementById(elementId).textContent.trim();
+  if (!text) return;
+  if (!('speechSynthesis' in window)) { alert('您的浏览器不支持语音朗读，请用 Chrome 或 Safari'); return; }
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'ko-KR';
+  utter.rate = 0.82;
+  utter.pitch = 1;
+  if (btn) {
+    btn.classList.add('is-speaking');
+    utter.onend = () => btn.classList.remove('is-speaking');
+  }
+  window.speechSynthesis.speak(utter);
+}
+</script>
+</body>
+</html>

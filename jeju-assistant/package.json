@@ -1,0 +1,6 @@
+{
+  "name": "jeju-assistant",
+  "version": "1.0.0",
+  "description": "济州旅行助手 - 拍照翻译、菜单点餐、韩语朗读",
+  "engines": { "node": ">=18" }
+}
